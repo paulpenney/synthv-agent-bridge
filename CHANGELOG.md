@@ -4,6 +4,17 @@ All notable changes will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- Named channels for several SynthV instances in one host. A project that
+  stores a name in the `synthv-agent-bridge.instance` project script data uses
+  its own `synthv-agent-bridge.<name>.*` IPC files, so starting the Bridge in
+  one instance no longer replaces it in the others. The server takes
+  `SYNTHV_AGENT_BRIDGE_INSTANCE=<name>`. A new menu script, Set SynthV Agent
+  Bridge Instance Name, stores the name. The Stop script and the Sidebar follow
+  the same name. Status reports `instance`. Without a stored name nothing
+  changes.
+
 ## 0.3.2 - 2026-11-03
 
 ### Added

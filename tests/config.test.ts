@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
-import { loadConfig } from "../src/config.js";
+import { instanceName, loadConfig } from "../src/config.js";
 
 test("loadConfig builds all IPC paths from a shared directory", () => {
   const config = loadConfig(
@@ -100,4 +100,27 @@ test("loadConfig bounds the single-writer lock wait by the response timeout", ()
     ).lockWaitMs,
     400,
   );
+});
+
+test("loadConfig uses the default channel unless an instance is named", () => {
+  const plain = loadConfig({}, "/tmp/ipc");
+  assert.equal(plain.instance, null);
+  assert.equal(path.basename(plain.paths.requestFile), "synthv-agent-bridge.request.json");
+
+  const named = loadConfig({ SYNTHV_AGENT_BRIDGE_INSTANCE: " Choir2 " }, "/tmp/ipc");
+  assert.equal(named.instance, "Choir2");
+  for (const file of Object.values(named.paths)) {
+    if (file !== named.paths.directory) {
+      assert.equal(path.basename(file).startsWith("synthv-agent-bridge.Choir2."), true, file);
+    }
+  }
+});
+
+test("instance names are limited to a safe file-name alphabet", () => {
+  assert.equal(instanceName(undefined), null);
+  assert.equal(instanceName("  "), null);
+  assert.equal(instanceName("Lead_vocal-2"), "Lead_vocal-2");
+  for (const bad of ["../x", "a b", "x".repeat(41), "ch\\oir"]) {
+    assert.throws(() => instanceName(bad), /SYNTHV_AGENT_BRIDGE_INSTANCE/);
+  }
 });

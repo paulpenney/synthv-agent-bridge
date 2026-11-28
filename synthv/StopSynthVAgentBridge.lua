@@ -37,6 +37,21 @@ local function resolve_ipc_directory()
     return "."
 end
 
+-- The instance name a project stored (see SynthVAgentBridge.lua): its bridge uses "synthv-agent-bridge.<name>.*".
+local function instance_suffix()
+    local ok, value = pcall(function()
+        local project = SV:getProject()
+        if project and project:hasScriptData("synthv-agent-bridge.instance") then
+            return project:getScriptData("synthv-agent-bridge.instance")
+        end
+        return nil
+    end)
+    if ok and type(value) == "string" and #value >= 1 and #value <= 40 and value:match("^[%w_%-]+$") then
+        return "." .. value
+    end
+    return ""
+end
+
 function getClientInfo()
     return {
         name = "Stop SynthV Agent Bridge",
@@ -52,7 +67,7 @@ function getTranslations(_language_code)
 end
 
 function main()
-    local stop_file = resolve_ipc_directory() .. PATH_SEPARATOR .. "synthv-agent-bridge.stop"
+    local stop_file = resolve_ipc_directory() .. PATH_SEPARATOR .. "synthv-agent-bridge" .. instance_suffix() .. ".stop"
     local file, error_message = io.open(stop_file, "wb")
     if not file then
         SV:showMessageBox(BRIDGE_NAME, "Could not request bridge shutdown: " .. tostring(error_message))

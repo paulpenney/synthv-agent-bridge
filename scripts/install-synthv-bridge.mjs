@@ -275,6 +275,7 @@ if (!suppliedTarget) {
   const installedFiles = [
     "SynthVAgentBridge.lua",
     "StopSynthVAgentBridge.lua",
+    "SetSynthVAgentBridgeInstance.lua",
     ...(installSidebar ? ["SynthVAgentSidebar.lua"] : []),
   ];
   await mkdir(destinationDirectory, { recursive: true });

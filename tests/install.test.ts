@@ -80,6 +80,10 @@ async function writeInstallerFixture(
       path.join(sourceRoot, "synthv", "StopSynthVAgentBridge.lua"),
       path.join(repositoryRoot, "synthv", "StopSynthVAgentBridge.lua"),
     ),
+    cp(
+      path.join(sourceRoot, "synthv", "SetSynthVAgentBridgeInstance.lua"),
+      path.join(repositoryRoot, "synthv", "SetSynthVAgentBridgeInstance.lua"),
+    ),
   ]);
   await writeFile(
     path.join(repositoryRoot, "synthv", "SynthVAgentSidebar.lua"),

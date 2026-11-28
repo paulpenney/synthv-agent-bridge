@@ -215,6 +215,28 @@ The MCP server and the SynthV script must use the **same IPC directory**.
 | `SYNTHV_AGENT_BRIDGE_LOCK_WAIT_MS` | `1000` | Wait for the single-writer lock before `BRIDGE_BUSY`. |
 | `SYNTHV_AGENT_BRIDGE_STALE_REQUEST_MS` | `60000` | Age after which abandoned requests and locks are recovered. Must exceed the timeout. |
 | `SYNTHV_AGENT_BRIDGE_STATUS_STALE_MS` | `5000` | Maximum heartbeat age treated as connected. |
+| `SYNTHV_AGENT_BRIDGE_INSTANCE` | unset | Talk to the SynthV instance with this name (see below). Unset: the default channel. |
+
+**Several SynthV instances at once** (for example one plugin instance per DAW
+track): by default they share one channel, and starting the Bridge in one
+stops the Bridge in the others. To keep them all reachable, give each one a
+name. The name is stored in its project as script data, so it is saved with the
+DAW project:
+
+- In each instance choose **Scripts → SynthV Agent Bridge → Set SynthV Agent
+  Bridge Instance Name**, type a name such as `Choir1`, then start (or
+  restart) the Bridge there. It now uses its own `synthv-agent-bridge.Choir1.*`
+  files.
+- Or, from an Agent, with that instance on the default channel: `sv_command`
+  `script_data` with
+  `{"objectType": "project", "operation": "set", "key": "synthv-agent-bridge.instance", "value": "Choir1"}`,
+  then reload it (`sv_status` with `operation: "reload"`).
+
+A server started with `SYNTHV_AGENT_BRIDGE_INSTANCE=Choir1` talks only to that
+instance. Run one server per instance you want to reach, each with its own name.
+Names are 1-40 letters, digits, `_` or `-`. An instance without a stored name
+uses the default channel as before. Each instance reports its `instance` in
+`sv_status`.
 
 **Windows with WSL:** the simplest setup runs the MCP server with Windows
 Node.js. If the server runs inside WSL, leave the variable unset for SynthV

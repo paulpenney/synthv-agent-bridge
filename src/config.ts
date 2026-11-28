@@ -21,6 +21,8 @@ export interface BridgePaths {
 }
 
 export interface BridgeConfig {
+  /** The named channel (SYNTHV_AGENT_BRIDGE_INSTANCE), or null for the default one. */
+  readonly instance: string | null;
   readonly paths: BridgePaths;
   readonly timeoutMs: number;
   readonly pollIntervalMs: number;
@@ -47,6 +49,21 @@ function positiveInteger(
   return parsed;
 }
 
+/** A valid instance name (1-40 letters, digits, "_" or "-"), null when unset; anything else is an error. */
+export function instanceName(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed === "") {
+    return null;
+  }
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(trimmed)) {
+    throw new Error(
+      "SYNTHV_AGENT_BRIDGE_INSTANCE must be 1-40 letters, digits, '_' or '-'; " +
+        `received ${JSON.stringify(value)}`,
+    );
+  }
+  return trimmed;
+}
+
 export function loadConfig(
   env: NodeJS.ProcessEnv = process.env,
   systemTempDirectory: string = os.tmpdir(),
@@ -54,7 +71,10 @@ export function loadConfig(
   const directory = path.resolve(
     env.SYNTHV_AGENT_BRIDGE_DIR?.trim() || systemTempDirectory,
   );
-  const prefix = path.join(directory, SERVER_NAME);
+  // A named channel: several SynthV instances in one host each store a name in their project and use
+  // their own "synthv-agent-bridge.<name>.*" files; this server talks to the one named here.
+  const instance = instanceName(env.SYNTHV_AGENT_BRIDGE_INSTANCE);
+  const prefix = path.join(directory, instance === null ? SERVER_NAME : `${SERVER_NAME}.${instance}`);
 
   // A cold SynthV host loads the Lua executor and initializes the IPC directory
   // on the first request, which regularly costs more than a warm round trip.
@@ -92,6 +112,7 @@ export function loadConfig(
   }
 
   return {
+    instance,
     paths: {
       directory,
       requestFile: `${prefix}.request.json`,

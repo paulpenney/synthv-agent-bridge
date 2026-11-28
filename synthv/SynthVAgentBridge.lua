@@ -427,7 +427,27 @@ local function resolveIpcDirectory()
 end
 
 local IPC_DIRECTORY = resolveIpcDirectory()
-local PREFIX = joinPath(IPC_DIRECTORY, "synthv-agent-bridge")
+
+-- Optional named channel. Several SynthV instances in one host (say, one per DAW track) share the IPC
+-- directory, so by default only the most recently started one is reachable. A project that stores a name
+-- under "synthv-agent-bridge.instance" (project script data, set through script_data) uses its own files,
+-- "synthv-agent-bridge.<name>.*", and an MCP server started with SYNTHV_AGENT_BRIDGE_INSTANCE=<name>
+-- talks to it. Without a stored name nothing changes.
+-- (One top-level local only: this chunk is close to Lua's limit of 200 locals.)
+local INSTANCE_NAME = (function()
+    local ok, value = pcall(function()
+        local project = SV:getProject()
+        if project and project:hasScriptData("synthv-agent-bridge.instance") then
+            return project:getScriptData("synthv-agent-bridge.instance")
+        end
+        return nil
+    end)
+    if ok and type(value) == "string" and #value >= 1 and #value <= 40 and value:match("^[%w_%-]+$") then
+        return value
+    end
+    return nil
+end)()
+local PREFIX = joinPath(IPC_DIRECTORY, "synthv-agent-bridge" .. (INSTANCE_NAME and ("." .. INSTANCE_NAME) or ""))
 local REQUEST_FILE = PREFIX .. ".request.json"
 local PROCESSING_FILE = PREFIX .. ".processing.json"
 local RESPONSE_FILE = PREFIX .. ".response.json"
@@ -766,6 +786,9 @@ local function writeStatus(state, message)
         ipcDirectory = IPC_DIRECTORY,
         sessionToken = SESSION_TOKEN
     }
+    if INSTANCE_NAME then
+        status.instance = INSTANCE_NAME
+    end
     if message then
         status.message = message
     end
@@ -12765,6 +12788,7 @@ function main(options)
     end
 
     registerSelectionObservers()
-    SV:print(string.format("%s v%s started. IPC directory: %s", SCRIPT_NAME, BRIDGE_VERSION, IPC_DIRECTORY))
+    SV:print(string.format("%s v%s started. IPC directory: %s%s", SCRIPT_NAME, BRIDGE_VERSION, IPC_DIRECTORY,
+        INSTANCE_NAME and (", instance " .. INSTANCE_NAME) or ""))
     poll()
 end
